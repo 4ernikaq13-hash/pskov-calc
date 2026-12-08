@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор сметы и кассы | Псков и область</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #1a202c;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); line-height: 1.4; }
+    .container { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 14px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    .row label { flex: 1; }
+    .hint { display: block; font-size: 11.5px; color: var(--muted); }
+    input[type="number"], select {
+      width: 96px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      text-align: right;
+      background: #fff;
+    }
+    select { width: 170px; text-align: left; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    .summary-box {
+      background: #0f172a;
+      color: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .big-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
+    .big-price { font-size: 28px; font-weight: 800; color: #38bdf8; margin: 4px 0 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+    .stat-pill {
+      background: rgba(255,255,255,0.08);
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+    .stat-pill .lbl { font-size: 12px; color: #94a3b8; }
+    .stat-pill .val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .val.green { color: #34d399; }
+    .val.amber { color: #fbbf24; }
+    .expense-list {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding-top: 8px;
+    }
+    .expense-list div { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    textarea {
+      width: 100%;
+      min-height: 155px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13.5px;
+      resize: vertical;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn:active { background: var(--accent-dark); }
+    .btn-reset { background: #e2e8f0; color: #334155; margin-top: 6px; font-size: 13px; padding: 9px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Калькулятор заказов • Псков и область</h1>
+  <div class="subtitle">Mercedes-Benz Sprinter + 2 профи • Смета клиенту и расчет кассы</div>
+
+  <div class="card">
+    <div class="card-title">1. Перевозки (Sprinter + 2 человека)</div>
+    <div class="row">
+      <label>Часы работы по Пскову <span class="hint">2 300 ₽/час (минимум 2 ч при заказе авто)</span></label>
+      <input type="number" id="cityHours" min="0" step="0.5" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Пробег по области туда-обратно (км) <span class="hint">38 ₽/км (или 30 ₽/км выезд мастеров без фургона)</span></label>
+      <input type="number" id="regionKm" min="0" step="1" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Часы погрузки/разгрузки при выезде в область <span class="hint">1 150 ₽/час за бригаду</span></label>
+      <input type="number" id="regionLoadHours" min="0" step="0.5" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Режим транспорта <span class="hint">Учитывается в расходах и доле владельца</span></label>
+      <select id="vanMode" onchange="calc()">
+        <option value="van_short">Sprinter (короткий выезд)</option>
+        <option value="van_full">Sprinter (полная смена)</option>
+        <option value="no_van">Без фургона (только сборка)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>Реальный общий пробег за заказ (км) <span class="hint">Для расчета топлива (9,37 ₽/км) и износа (15 ₽/км)</span></label>
+      <input type="number" id="actualKm" min="0" step="1" value="15" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">2. Подъем без лифта и такелаж</div>
+    <div class="row">
+      <label>Этаж подъема (если нет лифта)</label>
+      <input type="number" id="floors" min="0" step="1" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Предметы до 60 кг (шт.) <span class="hint">200 ₽ / этаж за единицу</span></label>
+      <input type="number" id="liftLight" min="0" step="1" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Крупногабарит 70–100 кг (шт.) <span class="hint">350 ₽ / этаж (холодильник, диван, стиралка)</span></label>
+      <input type="number" id="liftHeavy" min="0" step="1" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Партия груза / кухня по весу (кг) <span class="hint">150 ₽ за каждые 100 кг / этаж</span></label>
+      <input type="number" id="liftWeightKg" min="0" step="50" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Такелаж свыше 100 кг (шт.) <span class="hint">550 ₽ / этаж (пианино, сейф)</span></label>
+      <input type="number" id="liftTakelazh" min="0" step="1" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Пронос пешком (отрезков по 25 м) <span class="hint">250 ₽ за каждые 25 м</span></label>
+      <input type="number" id="walkCarry" min="0" step="1" value="0" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">3. Сборка и разборка мебели</div>
+    <div class="row">
+      <label>Тумба / столик / стул — сборка (700 ₽)</label>
+      <input type="number" id="asmSmall" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Комод / письменный стол — сборка (1 150 ₽)</label>
+      <input type="number" id="asmKomod" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Кровать обычная — сборка (1 650 ₽)</label>
+      <input type="number" id="asmBed" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Кровать с подъемным мех. — сборка (2 250 ₽)</label>
+      <input type="number" id="asmBedLift" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Диван прямой / угловой — сборка (1 500 ₽)</label>
+      <input type="number" id="asmSofa" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Шкаф 2 створки / стеллаж — сборка (1 400 ₽)</label>
+      <input type="number" id="asmWard2" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Шкаф 3–4 створки / прихожая — сборка (2 500 ₽)</label>
+      <input type="number" id="asmWard4" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Шкаф-купе — сборка (4 000 ₽)</label>
+      <input type="number" id="asmKupe" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Навес полок / зеркал / шкафчиков (400 ₽/точка)</label>
+      <input type="number" id="hangPoints" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Разборка мебели при переезде (средняя единица, 800 ₽)</label>
+      <input type="number" id="disasmItems" min="0" value="0" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">4. Кухонные гарнитуры</div>
+    <div class="row">
+      <label>Кухня «под ключ» (своя сумма, от 18 000 ₽) <span class="hint">Если заполнено, мелкие пункты сборки ниже не суммируются</span></label>
+      <input type="number" id="kitchenTurnkey" min="0" step="500" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Или по пунктам: базовая сборка модулей (пог. м × 1 500 ₽)</label>
+      <input type="number" id="kitchenMeters" min="0" step="0.5" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Установка столешницы (3 200 ₽)</label>
+      <input type="checkbox" id="kTop" onchange="calc()">
+    </div>
+    <div class="row">
+      <label>Стеновая панель / фартук (2 000 ₽)</label>
+      <input type="checkbox" id="kApron" onchange="calc()">
+    </div>
+    <div class="row">
+      <label>Вырезы под мойку / варочную панель (1 250 ₽/шт.)</label>
+      <input type="number" id="kCuts" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Установка и подключение техники (1 750 ₽/ед.)</label>
+      <input type="number" id="kTech" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Установка мойки, смесителя и сифона (2 000 ₽)</label>
+      <input type="checkbox" id="kSink" onchange="calc()">
+    </div>
+    <div class="row">
+      <label>Подгонка под трубы / котел (1 200 ₽)</label>
+      <input type="checkbox" id="kPipes" onchange="calc()">
+    </div>
+    <div class="row">
+      <label>Демонтаж старой кухни с отключением (3 500 ₽)</label>
+      <input type="checkbox" id="kDemo" onchange="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">5. Упаковка, вывоз и внутренние расходы</div>
+    <div class="row">
+      <label>Стрейч-пленка (рулоны × 650 ₽ клиенту) <span class="hint">Себестоимость 400 ₽/рул.</span></label>
+      <input type="number" id="packStretch" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Пузырчатая пленка (метры × 80 ₽ клиенту) <span class="hint">Себестоимость 45 ₽/м</span></label>
+      <input type="number" id="packBubble" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Картон и скотч (комплекты × 400 ₽ клиенту) <span class="hint">Себестоимость 200 ₽/компл.</span></label>
+      <input type="number" id="packCardboard" min="0" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Вывоз старой мебели на свалку (3 500 ₽ рейс) <span class="hint">Включает 800 ₽ талон на полигон в расходах</span></label>
+      <input type="checkbox" id="dumpRun" onchange="calc()">
+    </div>
+    <div class="row">
+      <label>Скидка (с минусом) или наценка за срочность (₽)</label>
+      <input type="number" id="manualAdj" step="100" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Мелкие расходники (биты, герметик, саморезы, ₽)</label>
+      <input type="number" id="expConsumables" min="0" step="50" value="0" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Реклама Авито / стоимость лида на заказ (₽)</label>
+      <input type="number" id="expAvito" min="0" step="50" value="150" oninput="calc()">
+    </div>
+    <div class="row">
+      <label>Оплата по безналу (комиссия банка 1,5%)</label>
+      <input type="checkbox" id="expBankFee" onchange="calc()">
+    </div>
+  </div>
+
+  <div class="summary-box">
+    <div class="big-label">Итоговая цена для клиента</div>
+    <div class="big-price" id="clientTotal">0 ₽</div>
+
+    <div class="grid-2">
+      <div class="stat-pill">
+        <div class="lbl">На руки владельцу авто (труд + машина)</div>
+        <div class="val green" id="ownerPay">0 ₽</div>
+      </div>
+      <div class="stat-pill">
+        <div class="lbl">На руки напарнику (50% чистого труда)</div>
+        <div class="val green" id="partnerPay">0 ₽</div>
+      </div>
+      <div class="stat-pill">
+        <div class="lbl">В копилку (ДТ + износ + патент + затраты)</div>
+        <div class="val amber" id="piggyBank">0 ₽</div>
+      </div>
+      <div class="stat-pill">
+        <div class="lbl">Общая чистая прибыль бригады</div>
+        <div class="val" id="netProfit">0 ₽</div>
+      </div>
+    </div>
+
+    <div class="expense-list" id="expenseDetails"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Готовый текст ответа для чата Авито</div>
+    <textarea id="clientMsg" readonly></textarea>
+    <button class="btn" onclick="copyMsg()">Скопировать ответ для клиента</button>
+    <button class="btn btn-reset" onclick="resetAll()">Сбросить все поля</button>
+  </div>
+</div>
+
+<script>
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function chk(id) { return document.getElementById(id).checked; }
+function fmt(n) { return Math.round(n).toLocaleString('ru-RU') + ' ₽'; }
+
+function calc() {
+  const lines = [];
+  let clientSum = 0;
+
+  const vanMode = document.getElementById('vanMode').value;
+  const cityH = val('cityHours');
+  if (cityH > 0) {
+    const effH = Math.max(2, cityH);
+    const cCost = effH * 2300;
+    clientSum += cCost;
+    lines.push('• Перевозка по Пскову (фургон + 2 грузчика, ' + effH + ' ч): ' + fmt(cCost));
+  }
+
+  const regKm = val('regionKm');
+  if (regKm > 0) {
+    const rate = vanMode === 'no_van' ? 30 : 38;
+    const rCost = regKm * rate;
+    clientSum += rCost;
+    lines.push('• Выезд в область (' + regKm + ' км туда-обратно): ' + fmt(rCost));
+  }
+
+  const regLoadH = val('regionLoadHours');
+  if (regLoadH > 0) {
+    const lCost = regLoadH * 1150;
+    clientSum += lCost;
+    lines.push('• Погрузка/разгрузка на точках (' + regLoadH + ' ч): ' + fmt(lCost));
+  }
+
+  const floors = val('floors');
+  let liftTotal = 0;
+  if (floors > 0) {
+    liftTotal += val('liftLight') * floors * 200;
+    liftTotal += val('liftHeavy') * floors * 350;
+    liftTotal += (val('liftWeightKg') / 100) * floors * 150;
+    liftTotal += val('liftTakelazh') * floors * 550;
+  }
+  liftTotal += val('walkCarry') * 250;
+  if (liftTotal > 0) {
+    clientSum += liftTotal;
+    lines.push('• Подъем на этаж без лифта и пронос груза: ' + fmt(liftTotal));
+  }
+
+  let asmSum = 0;
+  asmSum += val('asmSmall') * 700;
+  asmSum += val('asmKomod') * 1150;
+  asmSum += val('asmBed') * 1650;
+  asmSum += val('asmBedLift') * 2250;
+  asmSum += val('asmSofa') * 1500;
+  asmSum += val('asmWard2') * 1400;
+  asmSum += val('asmWard4') * 2500;
+  asmSum += val('asmKupe') * 4000;
+  asmSum += val('hangPoints') * 400;
+  asmSum += val('disasmItems') * 800;
+
+  if (asmSum > 0) {
+    if (clientSum === 0 && asmSum < 1000) asmSum = 1000;
+    clientSum += asmSum;
+    lines.push('• Сборка / разборка и навес мебели: ' + fmt(asmSum));
+  }
+
+  const kTurn = val('kitchenTurnkey');
+  let kSub = 0;
+  if (kTurn > 0) {
+    kSub += kTurn;
+  } else {
+    const km = val('kitchenMeters');
+    if (km > 0) kSub += Math.max(5000, km * 1500);
+    if (chk('kTop')) kSub += 3200;
+    if (chk('kApron')) kSub += 2000;
+    kSub += val('kCuts') * 1250;
+    kSub += val('kTech') * 1750;
+    if (chk('kSink')) kSub += 2000;
+    if (chk('kPipes')) kSub += 1200;
+  }
+  if (chk('kDemo')) kSub += 3500;
+
+  if (kSub > 0) {
+    clientSum += kSub;
+    lines.push('• Работы по кухонному гарнитуру: ' + fmt(kSub));
+  }
+
+  const st = val('packStretch');
+  const bb = val('packBubble');
+  const cb = val('packCardboard');
+  const packClient = st * 650 + bb * 80 + cb * 400;
+  if (packClient > 0) {
+    clientSum += packClient;
+    lines.push('• Упаковочные материалы: ' + fmt(packClient));
+  }
+
+  if (chk('dumpRun')) {
+    clientSum += 3500;
+    lines.push('• Вывоз старой мебели на полигон: 3 500 ₽');
+  }
+
+  const adj = val('manualAdj');
+  if (adj !== 0) {
+    clientSum += adj;
+    lines.push(adj < 0 ? '• Скидка за объем: ' + fmt(adj) : '• Доплата за сложность/срочность: +' + fmt(adj));
+  }
+
+  clientSum = Math.max(0, clientSum);
+
+  const actualKm = val('actualKm');
+  const fuel = actualKm * 9.37;
+  let amort = 0;
+  let ownerAutoShare = 0;
+  const patentRes = vanMode === 'van_full' ? 240 : 120;
+
+  if (vanMode === 'van_short') {
+    amort = Math.max(300, actualKm * 15);
+    ownerAutoShare = 1000;
+  } else if (vanMode === 'van_full') {
+    amort = Math.max(500, actualKm * 15);
+    ownerAutoShare = 1500;
+  }
+
+  const packCost = st * 400 + bb * 45 + cb * 200;
+  const dumpCost = chk('dumpRun') ? 800 : 0;
+  const consCost = val('expConsumables');
+  const avitoCost = val('expAvito');
+  const bankCost = chk('expBankFee') ? clientSum * 0.015 : 0;
+
+  let totalExpenses = fuel + amort + patentRes + packCost + dumpCost + consCost + avitoCost + bankCost;
+  if (clientSum === 0) {
+    totalExpenses = 0;
+    ownerAutoShare = 0;
+  }
+
+  const netProfit = Math.max(0, clientSum - totalExpenses);
+  const laborPool = Math.max(0, netProfit - ownerAutoShare);
+  const partnerPay = laborPool / 2;
+  const ownerPay = partnerPay + (netProfit >= ownerAutoShare ? ownerAutoShare : netProfit);
+
+  document.getElementById('clientTotal').innerText = fmt(clientSum);
+  document.getElementById('ownerPay').innerText = fmt(ownerPay);
+  document.getElementById('partnerPay').innerText = fmt(partnerPay);
+  document.getElementById('piggyBank').innerText = fmt(totalExpenses);
+  document.getElementById('netProfit').innerText = fmt(netProfit);
+
+  document.getElementById('expenseDetails').innerHTML =
+    '<div><span>Топливо (' + actualKm + ' км):</span><span>− ' + fmt(fuel) + '</span></div>' +
+    '<div><span>Амортизация Sprinter:</span><span>− ' + fmt(amort) + '</span></div>' +
+    '<div><span>Резерв на патент ИП:</span><span>− ' + fmt(patentRes) + '</span></div>' +
+    '<div><span>Материалы, полигон, реклама, банк:</span><span>− ' + fmt(packCost + dumpCost + consCost + avitoCost + bankCost) + '</span></div>' +
+    '<div><span>Доля владельца за подачу авто:</span><span>' + fmt(ownerAutoShare) + '</span></div>';
+
+  if (lines.length > 0) {
+    document.getElementById('clientMsg').value =
+      'Здравствуйте! Посчитал стоимость по вашему запросу:\n\n' +
+      lines.join('\n') +
+      '\n\nИтого под ключ: ' + fmt(clientSum) + '\n' +
+      'Работаем вдвоем, весь профессиональный инструмент с собой, без скрытых доплат. Подскажите, на какой день и время вас записать?';
+  } else {
+    document.getElementById('clientMsg').value = 'Выберите нужные услуги выше, чтобы сформировать расчет для клиента...';
+  }
+}
+
+function copyMsg() {
+  const txt = document.getElementById('clientMsg');
+  txt.select();
+  txt.setSelectionRange(0, 99999);
+  navigator.clipboard.writeText(txt.value).then(function() {
+    alert('Текст сметы скопирован! Можно вставлять в чат Авито.');
+  }).catch(function() {
+    document.execCommand('copy');
+    alert('Текст сметы скопирован!');
+  });
+}
+
+function resetAll() {
+  document.querySelectorAll('input[type="number"]').forEach(function(el) {
+    if (el.id === 'actualKm') el.value = 15;
+    else if (el.id === 'expAvito') el.value = 150;
+    else el.value = 0;
+  });
+  document.querySelectorAll('input[type="checkbox"]').forEach(function(el) { el.checked = false; });
+  document.getElementById('vanMode').value = 'van_short';
+  calc();
+}
+
+calc();
+</script>
+</body>
+</html>
